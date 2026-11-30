@@ -2,7 +2,7 @@
 import uuid
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from database import execute_query, get_db_value
+from database.database import execute_query, get_db_value
 
 
 def hash_password(password: str) -> str:
@@ -28,7 +28,7 @@ def create_account(username: str, email: str, password: str):
         }
 
     # Check if username already exists
-    existing_username = get_db_value( "admins", "admin_id", "username", username)
+    existing_username = get_db_value("admins", "admin_id", "username", username)
 
     if existing_username is not None:
         return {
@@ -75,24 +75,24 @@ def create_account(username: str, email: str, password: str):
     }
 
 
-def login_account(email: str, password: str):
-    """Verify administrator email and password."""
+def login_account(username: str, password: str):
+    """Verify staff username (or email) and password."""
 
-    email = email.strip().lower()
+    username = username.strip()
 
     query = """
         SELECT admin_id, username, email, password_hash
         FROM admins
-        WHERE email = ?
+        WHERE username = ? OR email = ?
         LIMIT 1
     """
 
-    rows = execute_query(query, (email,))
+    rows = execute_query(query, (username, username.lower()))
 
     if not rows:
         return {
             "success": False,
-            "message": "Invalid email or password"
+            "message": "Invalid username or password"
         }
 
     admin = rows[0]
@@ -100,7 +100,7 @@ def login_account(email: str, password: str):
     if not check_password(password, admin["password_hash"]):
         return {
             "success": False,
-            "message": "Invalid email or password"
+            "message": "Invalid username or password"
         }
 
     return {

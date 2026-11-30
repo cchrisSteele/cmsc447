@@ -3,17 +3,37 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import umbcLogo from "../assets/UMBCretrievers_LOGO.jpg";
 import "./FacilitiesLogin.css";
+import { authRequest } from "../auth";
 
 function FacilitiesLogin() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleLogin = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-    // Temporary demo login
-    // Backend authentication will be added later
-    window.location.href = "/facilities/dashboard";
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (loading) return;
+    setError("");
+    setLoading(true);
+    try {
+      const response = await authRequest("login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: username.trim(), password }),
+      });
+      const data = await response.json();
+      if (!response.ok || data.success !== true) {
+        setError(response.status === 401 ? "Invalid username or password." : "Unable to log in. Please try again.");
+        return;
+      }
+      window.location.replace("/facilities/dashboard");
+    } catch {
+      setError("Cannot connect to the login server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -57,8 +77,9 @@ function FacilitiesLogin() {
             />
           </div>
 
-          <button type="submit" className="login-submit">
-            Log In
+          {error && <p className="login-error" role="alert">{error}</p>}
+          <button type="submit" className="login-submit" disabled={loading}>
+            {loading ? "Logging in..." : "Log In"}
           </button>
         </form>
 

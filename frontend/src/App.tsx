@@ -1,9 +1,33 @@
+import { useEffect, useState } from "react";
+import { authRequest } from "./auth";
 import Navbar from "./components/NavBar";
 import MapLayout from "./components/MapLayout";
 import FacilitiesLogin from "./pages/FacilitiesLogin";
 import FacilitiesDashboard from "./pages/FacilitiesDashboard";
 import About from "./pages/About";
 import "./App.css";
+
+function ProtectedDashboard() {
+  const [authorized, setAuthorized] = useState(false);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    authRequest("auth_status").then(async (response) => {
+      if (!active) return;
+      if (response.status === 401) {
+        window.location.replace("/facilities/login");
+        return;
+      }
+      const data = await response.json();
+      if (active && response.ok && data.success === true) setAuthorized(true);
+      else if (active) setError(true);
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, []);
+  if (error) return <p role="alert">Unable to verify your session. <a href="/facilities/login">Return to login</a></p>;
+  if (!authorized) return <p role="status">Verifying session...</p>;
+  return <FacilitiesDashboard />;
+}
 
 function App() {
   const path = window.location.pathname;
@@ -13,7 +37,7 @@ function App() {
   }
 
   if (path === "/facilities/dashboard") {
-    return <FacilitiesDashboard />;
+    return <ProtectedDashboard />;
   }
 
   if (path === "/about") {

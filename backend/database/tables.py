@@ -1,4 +1,4 @@
-from database import execute_query 
+from database.database import execute_query 
 from dataclasses import dataclass
 
 

@@ -28,7 +28,7 @@ def get_database_url():
 def execute_query(query: str, values: tuple = ()):
     """Execute a parameterized SQL query using Turso."""
 
-    url = DATABASE_URL.replace("libsql://", "https://").rstrip("/") + "/v2/pipeline"
+    url = get_database_url()
 
     args = []
     for value in values:
@@ -72,23 +72,16 @@ def execute_query(query: str, values: tuple = ()):
     if result["type"] == "error":
         raise RuntimeError(result["error"]["message"])
 
-    return result["response"]["result"]
+    data = result["response"]["result"]
+    columns = [column["name"] for column in data.get("cols", [])]
+    return [dict(zip(columns, (cell.get("value") for cell in row)))
+            for row in data.get("rows", [])]
 
-def get_db_value(table, column, row_id):
-    # Get the ID column based on the table
-    id_column = TABLE_ID_COLUMNS.get(table)
 
-    if id_column is None:
-        raise ValueError(f"Invalid table: {table}")
-
-    # Build query
-    query = f"SELECT {column} FROM {table} WHERE {id_column} = ?"
-
-    # Execute query
-    result = execute_query(query, (row_id,))
-
-    # Return value or None if not found
-    if not result:
-        return None
-
-    return result[0][0]
+def get_db_value(table, column, filter_column, value):
+    allowed = {"admins": {"admin_id", "username", "email", "password_hash"},
+               "locations": {"location_id", "name", "description", "latitude", "longitude", "location_type", "admin_id"}}
+    if column not in allowed.get(table, set()) or filter_column not in allowed.get(table, set()):
+        raise ValueError("Invalid table or column")
+    rows = execute_query(f"SELECT {column} FROM {table} WHERE {filter_column} = ? LIMIT 1", (value,))
+    return rows[0][column] if rows else None
