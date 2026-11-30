@@ -6,38 +6,25 @@ function MapLayout() {
   return (
     <section id="map" className="map-layout">
       <aside className="map-sidebar">
-        <div className="sidebar-header">
-          <h2>Explore Campus</h2>
-          <p>Find your way around UMBC.</p>
-        </div>
+        <div className="map-key">
+          <h2>Map Key</h2>
 
-        <div className="search-section">
-          <label htmlFor="building-search">
-            Search Campus
-          </label>
+          <div className="key-divider"></div>
 
-          <input
-            id="building-search"
-            type="search"
-            placeholder="Search buildings..."
-          />
-        </div>
+          <div className="key-item">
+            <span className="key-color non-student"></span>
+            <span>Non-Student Parking</span>
+          </div>
 
-        <div className="layers-section">
-          <h3>Map Layers</h3>
+          <div className="key-item">
+            <span className="key-color student"></span>
+            <span>Student Parking</span>
+          </div>
 
-          {[
-            "Buildings",
-            "Parking",
-            "Accessibility",
-            "Construction",
-            "Campus Amenities",
-          ].map((layer) => (
-            <label key={layer} className="layer-option">
-              <input type="checkbox" disabled />
-              <span>{layer}</span>
-            </label>
-          ))}
+          <div className="key-item">
+            <span className="key-color construction"></span>
+            <span>Construction Zones</span>
+          </div>
         </div>
       </aside>
 
