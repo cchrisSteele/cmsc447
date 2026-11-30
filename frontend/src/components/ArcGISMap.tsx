@@ -6,6 +6,7 @@ import { geographicToWebMercator } from "@arcgis/core/geometry/support/webMercat
 import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer";
 import GroupLayer from "@arcgis/core/layers/GroupLayer";
 import PictureMarkerSymbol from "@arcgis/core/symbols/PictureMarkerSymbol";
+import SimpleMarkerSymbol from "@arcgis/core/symbols/SimpleMarkerSymbol";
 import type Map from "@arcgis/core/Map";
 import type MapView from "@arcgis/core/views/MapView";
 import type Layer from "@arcgis/core/layers/Layer";
@@ -157,6 +158,56 @@ function ArcGISMap({
 
     return () => {
       disposed = true;
+    };
+  }, []);
+
+  // Live GPS: the browser asks "Allow location?" and a blue dot follows the user.
+  useEffect(() => {
+    const mapElement = containerRef.current?.querySelector("arcgis-map") as MapElement | null;
+    if (!mapElement) return;
+    if (!("geolocation" in navigator)) {
+      console.warn("This browser doesn't support location.");
+      return;
+    }
+
+    let disposed = false;
+    let watchId: number | null = null;
+    const locationLayer = new GraphicsLayer({ title: "My Location", listMode: "hide" });
+
+    void mapElement.viewOnReady().then(() => {
+      if (disposed || !mapElement.map) return;
+      mapElement.map.add(locationLayer);
+
+      watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          if (disposed) return;
+          const { latitude, longitude, accuracy } = position.coords;
+          locationLayer.removeAll();
+          locationLayer.add(
+            new Graphic({
+              geometry: new Point({ latitude, longitude }),
+              symbol: new SimpleMarkerSymbol({
+                color: "#1a73e8",
+                size: 14,
+                outline: { color: "#ffffff", width: 3 },
+              }),
+              attributes: { accuracy: Math.round(accuracy) },
+              popupTemplate: {
+                title: "You are here",
+                content: "Accurate to about {accuracy} m",
+              },
+            })
+          );
+        },
+        (error) => console.warn("Location unavailable:", error.message),
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+      );
+    }).catch(() => {});
+
+    return () => {
+      disposed = true;
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      mapElement.map?.remove(locationLayer);
     };
   }, []);
 
