@@ -5,6 +5,7 @@ import MapLayout from "./components/MapLayout";
 import FacilitiesLogin from "./pages/FacilitiesLogin";
 import FacilitiesDashboard from "./pages/FacilitiesDashboard";
 import About from "./pages/About";
+import ExploreMap from "./pages/ExploreMap";
 import "./App.css";
 
 function ProtectedDashboard() {
@@ -45,6 +46,17 @@ function App() {
       <div className="app">
         <Navbar />
         <About />
+      </div>
+    );
+  }
+
+  if (path === "/explore") {
+    return (
+      <div className="app">
+        <Navbar />
+        <main>
+          <ExploreMap />
+        </main>
       </div>
     );
   }
