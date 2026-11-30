@@ -1,0 +1,289 @@
+/* Explore Map page — its own styles, separate from the home page map. */
+
+.explore-page {
+  position: relative;
+  width: 100%;
+  /* Fill the screen under the navbar. Change 80px to match your navbar height. */
+  height: calc(100vh - 80px);
+  min-height: 420px;
+  overflow: hidden;
+  border-top: 4px solid #f5b800; /* UMBC gold, matches the nav underline */
+}
+
+.explore-map {
+  position: absolute;
+  inset: 0;
+}
+
+.explore-map arcgis-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.explore-map.is-picking arcgis-map {
+  cursor: crosshair;
+}
+
+/* ---------- Directions panel ---------- */
+
+.directions-panel {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 340px;
+  max-height: calc(100% - 32px);
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #1b1b1b;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  font-size: 15px;
+  z-index: 2;
+}
+
+.directions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 3px solid #f5b800;
+}
+
+.directions-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.directions-toggle {
+  background: none;
+  border: none;
+  color: #1b1b1b;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 8px;
+}
+
+.directions-body {
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+}
+
+.directions-place {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.place-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 1px #9e9e9e;
+  flex-shrink: 0;
+}
+
+.place-dot.is-start { background: #2e7d32; }
+.place-dot.is-end { background: #c62828; }
+
+.place-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.place-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #555555;
+}
+
+.place-value {
+  font-weight: 600;
+}
+
+.directions-buttons,
+.directions-actions {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 4px 24px;
+}
+
+.directions-actions {
+  margin: 12px 0 0;
+}
+
+.directions-panel button:not(.directions-toggle) {
+  flex: 1;
+  min-height: 40px; /* big enough to tap on phones */
+  padding: 8px 10px;
+  border: 1px solid #c4c4c4;
+  border-radius: 8px;
+  background: #f7f7f7;
+  color: #1b1b1b;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.directions-panel button:not(.directions-toggle):hover:not(:disabled) {
+  background: #eeeeee;
+}
+
+.directions-panel button.is-active {
+  background: #fff4cc;
+  border-color: #f5b800;
+}
+
+.directions-panel button.primary {
+  background: #1b1b1b;
+  border-color: #1b1b1b;
+  color: #ffffff;
+}
+
+.directions-panel button.primary:hover:not(:disabled) {
+  background: #333333;
+}
+
+.directions-panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.directions-panel button:focus-visible,
+.directions-panel input:focus-visible {
+  outline: 3px solid #1a73e8;
+  outline-offset: 2px;
+}
+
+.directions-hint {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  background: #fff4cc;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.directions-options {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+}
+
+.directions-options legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.directions-options label,
+.directions-showpaths {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.directions-options input,
+.directions-showpaths input {
+  width: 18px;
+  height: 18px;
+  accent-color: #1b1b1b;
+}
+
+.directions-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #555555;
+}
+
+.directions-error {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  background: #fdecea;
+  color: #8a1c1c;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.directions-result {
+  margin-top: 14px;
+}
+
+.result-summary {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.result-steps {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.result-steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.result-steps li.step-stairs span:first-child { color: #b71c1c; font-weight: 600; }
+.result-steps li.step-ramp span:first-child { color: #1b5e20; font-weight: 600; }
+
+.step-distance {
+  color: #555555;
+  white-space: nowrap;
+}
+
+.directions-showpaths {
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.paths-legend {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 13px;
+}
+
+.paths-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.paths-legend span {
+  width: 22px;
+  height: 5px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #9e9e9e;
+}
+
+/* ---------- Phones: panel becomes a bottom sheet ---------- */
+
+@media (max-width: 768px) {
+  .explore-page {
+    height: calc(100dvh - 64px);
+  }
+
+  .directions-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 55%;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .directions-panel.is-collapsed {
+    max-height: none;
+  }
+}

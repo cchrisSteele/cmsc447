@@ -11,11 +11,17 @@ function NavBar() {
       </div>
 
       <nav className="navbar-links" aria-label="Main navigation">
-        <a href="/">
+        <a
+          href="/"
+          className={path === "/" ? "active" : ""}
+        >
           Home
         </a>
 
-        <a href="/#map">
+        <a
+          href="/explore"
+          className={path === "/explore" ? "active" : ""}
+        >
           Explore Map
         </a>
 
