@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef } from "react";
 import Graphic from "@arcgis/core/Graphic";
 import Point from "@arcgis/core/geometry/Point";
+import Extent from "@arcgis/core/geometry/Extent";
+import { geographicToWebMercator } from "@arcgis/core/geometry/support/webMercatorUtils";
 import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer";
 import GroupLayer from "@arcgis/core/layers/GroupLayer";
 import PictureMarkerSymbol from "@arcgis/core/symbols/PictureMarkerSymbol";
 import type Map from "@arcgis/core/Map";
+import type MapView from "@arcgis/core/views/MapView";
 import type Layer from "@arcgis/core/layers/Layer";
 import {
   FACILITY_LAYERS,
@@ -25,6 +28,7 @@ type ArcGISMapProps = {
 type MapElement = HTMLElement & {
   ready: boolean;
   map: Map;
+  view: MapView;
   viewOnReady: () => Promise<void>;
 };
 
@@ -42,6 +46,16 @@ const PIN_COLORS: Record<FacilityLayerId, string> = {
   buildings: "#f5b800",
   parking: "#3478c0",
 };
+
+// UMBC campus only: Hilltop Circle loop, Walker Ave apartments, and the stadium.
+// Tweak these numbers to tighten or loosen the box.
+const UMBC_EXTENT = new Extent({
+  xmin: -76.717,
+  ymin: 39.2505,
+  xmax: -76.7065,
+  ymax: 39.2595,
+  spatialReference: { wkid: 4326 },
+});
 
 // Small map-pin SVG so markers look like pins rather than plain dots.
 function pinSymbol(color: string): PictureMarkerSymbol {
@@ -114,6 +128,37 @@ function ArcGISMap({
   draftLocationRef.current = draftLocation;
   isPlacingPinRef.current = isPlacingPin;
   onPickLocationRef.current = onPickLocation;
+
+  // Keep every map (public and Facilities) locked to the UMBC campus area.
+  useEffect(() => {
+    const mapElement = containerRef.current?.querySelector("arcgis-map") as MapElement | null;
+    if (!mapElement) return;
+
+    let disposed = false;
+    void mapElement.viewOnReady().then(() => {
+      if (disposed || !mapElement.view) return;
+      const view = mapElement.view;
+
+      // The view is in Web Mercator, so convert the lat/long box to match.
+      view.constraints.geometry = geographicToWebMercator(UMBC_EXTENT);
+      view.constraints.rotationEnabled = false;
+
+      // Zoom to campus, then lock that as the farthest-out zoom allowed,
+      // so it fits campus on any screen size.
+      view
+        .goTo(UMBC_EXTENT, { animate: false })
+        .then(() => {
+          if (!disposed) view.constraints.minScale = view.scale;
+        })
+        .catch(() => {});
+    }).catch((error: unknown) => {
+      if (!disposed) console.error("Unable to set the UMBC map extent:", error);
+    });
+
+    return () => {
+      disposed = true;
+    };
+  }, []);
 
   const updateGraphics = useCallback(() => {
     const layers = pinLayersRef.current;

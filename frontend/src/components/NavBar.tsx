@@ -1,7 +1,8 @@
-
 import "./NavBar.css";
 
 function NavBar() {
+  const path = window.location.pathname;
+
   return (
     <header className="navbar">
       <div className="navbar-brand">
@@ -10,9 +11,20 @@ function NavBar() {
       </div>
 
       <nav className="navbar-links" aria-label="Main navigation">
-        <a href="/#home">Home</a>
-        <a href="/#map">Explore Map</a>
-        <a href="/#about">About</a>
+        <a href="/">
+          Home
+        </a>
+
+        <a href="/#map">
+          Explore Map
+        </a>
+
+        <a
+          href="/about"
+          className={path === "/about" ? "active" : ""}
+        >
+          About
+        </a>
       </nav>
 
       <a href="/facilities/login" className="navbar-login">
