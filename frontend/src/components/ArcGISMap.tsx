@@ -217,9 +217,7 @@ function ArcGISMap({
   return (
     <div ref={containerRef} className="arcgis-map-wrapper">
       <arcgis-map
-        center="-76.7110,39.2556"
-        zoom="16"
-        basemap="satellite"
+        item-id="13b1e7a70fdf45c6a1295591fd2497b7"
       >
         <arcgis-zoom slot="top-left" />
       </arcgis-map>
