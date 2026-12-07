@@ -6,6 +6,22 @@ import {
   type FacilityPin,
   type PinLocation,
 } from "../types/facilities";
+import type {
+  ConstructionZoneColor,
+  ConstructionZone,
+  ConstructionZoneInput,
+  ConstructionZoneStatus,
+  GeoJSONPolygon,
+} from "../types/constructionZones";
+import {
+  CONSTRUCTION_ZONE_COLORS,
+  DEFAULT_CONSTRUCTION_ZONE_COLOR,
+} from "../types/constructionZones";
+import {
+  deleteConstructionZone,
+  listConstructionZones,
+  saveConstructionZone,
+} from "../services/constructionZones";
 import "./FacilitiesDashboard.css";
 
 const PIN_STORAGE_KEY = "umbc-facilities-pins-v1";
@@ -42,7 +58,11 @@ function loadPins(): FacilityPin[] {
   }
 }
 
-function FacilitiesDashboard() {
+type FacilitiesDashboardProps = {
+  isFacilitiesManager: boolean;
+};
+
+function FacilitiesDashboard({ isFacilitiesManager }: FacilitiesDashboardProps) {
   const [selectedLayers, setSelectedLayers] = useState<FacilityLayerId[]>(
     FACILITY_LAYERS.map((layer) => layer.id)
   );
@@ -52,6 +72,37 @@ function FacilitiesDashboard() {
   const [pinName, setPinName] = useState("");
   const [pinDescription, setPinDescription] = useState("");
   const [pinLayer, setPinLayer] = useState<FacilityLayerId>("buildings");
+  const [constructionZones, setConstructionZones] = useState<ConstructionZone[]>([]);
+  const [zonesLoading, setZonesLoading] = useState(true);
+  const [zoneError, setZoneError] = useState("");
+  const [zoneMessage, setZoneMessage] = useState("");
+  const [zoneBusy, setZoneBusy] = useState(false);
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
+  const [constructionTool, setConstructionTool] = useState<"none" | "create" | "edit">("none");
+  const [zoneGeometry, setZoneGeometry] = useState<GeoJSONPolygon | null>(null);
+  const [zoneName, setZoneName] = useState("");
+  const [zoneDescription, setZoneDescription] = useState("");
+  const [zoneColor, setZoneColor] = useState<ConstructionZoneColor>(DEFAULT_CONSTRUCTION_ZONE_COLOR);
+  const [zoneStatus, setZoneStatus] = useState<ConstructionZoneStatus>("active");
+  const [zoneStartDate, setZoneStartDate] = useState("");
+  const [zoneEndDate, setZoneEndDate] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    listConstructionZones()
+      .then((zones) => {
+        if (active) setConstructionZones(zones);
+      })
+      .catch((error: unknown) => {
+        if (active) setZoneError(error instanceof Error ? error.message : "Unable to load construction zones.");
+      })
+      .finally(() => {
+        if (active) setZonesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -105,6 +156,99 @@ function FacilitiesDashboard() {
 
   const deletePin = (id: string) => {
     setPins((previous) => previous.filter((pin) => pin.id !== id));
+  };
+
+  const resetZoneForm = () => {
+    setConstructionTool("none");
+    setSelectedZoneId(null);
+    setZoneGeometry(null);
+    setZoneName("");
+    setZoneDescription("");
+    setZoneColor(DEFAULT_CONSTRUCTION_ZONE_COLOR);
+    setZoneStatus("active");
+    setZoneStartDate("");
+    setZoneEndDate("");
+    setZoneError("");
+    setZoneMessage("");
+  };
+
+  const startDrawingZone = () => {
+    resetZoneForm();
+    setSelectedLayers((previous) =>
+      previous.includes("construction") ? previous : [...previous, "construction"],
+    );
+    setConstructionTool("create");
+  };
+
+  const selectZoneForEditing = (zone: ConstructionZone) => {
+    setSelectedZoneId(zone.zone_id);
+    setZoneGeometry(zone.geometry);
+    setZoneName(zone.name);
+    setZoneDescription(zone.description);
+    setZoneColor(zone.color);
+    setZoneStatus(zone.status);
+    setZoneStartDate(zone.start_date ?? "");
+    setZoneEndDate(zone.end_date ?? "");
+    setSelectedLayers((previous) =>
+      previous.includes("construction") ? previous : [...previous, "construction"],
+    );
+    setConstructionTool("none");
+    setZoneError("");
+    setZoneMessage("");
+  };
+
+  const saveZone = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!zoneGeometry) {
+      setZoneError("Draw or edit the construction-zone polygon before saving.");
+      return;
+    }
+
+    const input: ConstructionZoneInput = {
+      name: zoneName.trim(),
+      description: zoneDescription.trim(),
+      geometry: zoneGeometry,
+      status: zoneStatus,
+      start_date: zoneStartDate || null,
+      end_date: zoneEndDate || null,
+    };
+    setZoneBusy(true);
+    setZoneError("");
+    setZoneMessage("");
+    try {
+      const savedZone = {
+        ...(await saveConstructionZone(input, selectedZoneId ?? undefined)),
+        color: zoneColor,
+      };
+      setConstructionZones((current) =>
+        selectedZoneId
+          ? current.map((zone) => zone.zone_id === savedZone.zone_id ? savedZone : zone)
+          : [savedZone, ...current],
+      );
+      resetZoneForm();
+      setZoneMessage(selectedZoneId ? "Construction zone updated." : "Construction zone saved.");
+    } catch (error) {
+      setZoneError(error instanceof Error ? error.message : "Unable to save construction zone.");
+    } finally {
+      setZoneBusy(false);
+    }
+  };
+
+  const removeZone = async (zone: ConstructionZone) => {
+    if (!window.confirm(`Delete "${zone.name}"? This cannot be undone.`)) return;
+    setZoneBusy(true);
+    setZoneError("");
+    setZoneMessage("");
+    try {
+      await deleteConstructionZone(zone.zone_id);
+      setConstructionZones((current) => current.filter((item) => item.zone_id !== zone.zone_id));
+      if (selectedZoneId === zone.zone_id) resetZoneForm();
+      setZoneMessage("Construction zone deleted.");
+    } catch (error) {
+      setZoneError(error instanceof Error ? error.message : "Unable to delete construction zone.");
+    } finally {
+      setZoneBusy(false);
+    }
   };
 
   return (
@@ -245,6 +389,139 @@ function FacilitiesDashboard() {
               </div>
             </section>
           )}
+
+          <section className="facilities-section" aria-labelledby="construction-zone-heading">
+            <h3 id="construction-zone-heading">Construction Zones</h3>
+            {isFacilitiesManager ? (
+              <>
+                <label htmlFor="construction-zone-color">Zone Color</label>
+                <div className="facility-zone-color-control">
+                  <select
+                    id="construction-zone-color"
+                    value={zoneColor}
+                    onChange={(event) => setZoneColor(event.target.value as ConstructionZoneColor)}
+                  >
+                    <option value="red">Red</option>
+                    <option value="yellow">Yellow</option>
+                    <option value="green">Green</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  className={constructionTool === "create" && !zoneGeometry ? "facility-secondary-button" : "facility-primary-button"}
+                  onClick={constructionTool === "create" && !zoneGeometry ? resetZoneForm : startDrawingZone}
+                  disabled={zoneBusy}
+                >
+                  {constructionTool === "create" && !zoneGeometry ? "Cancel Drawing" : "+ Draw a Construction Zone"}
+                </button>
+                <p className="facilities-helper" role="status">
+                  {constructionTool === "create" && !zoneGeometry
+                    ? "Click to add polygon vertices, then double-click to finish the shape."
+                    : "Draw a polygon to add a zone, or select a saved zone below to edit it."}
+                </p>
+
+                {zoneError && <p className="facility-zone-error" role="alert">{zoneError}</p>}
+                {zoneMessage && <p className="facility-zone-message" role="status">{zoneMessage}</p>}
+
+                {zoneGeometry && (
+                  <form className="facility-pin-form facility-zone-form" onSubmit={saveZone}>
+                    <label htmlFor="construction-zone-name">Zone Name</label>
+                    <input
+                      id="construction-zone-name"
+                      value={zoneName}
+                      onChange={(event) => setZoneName(event.target.value)}
+                      maxLength={100}
+                      required
+                    />
+                    <label htmlFor="construction-zone-description">Description</label>
+                    <textarea
+                      id="construction-zone-description"
+                      value={zoneDescription}
+                      onChange={(event) => setZoneDescription(event.target.value)}
+                      rows={3}
+                      maxLength={2000}
+                      required
+                    />
+                    <label htmlFor="construction-zone-status">Status</label>
+                    <select
+                      id="construction-zone-status"
+                      value={zoneStatus}
+                      onChange={(event) => setZoneStatus(event.target.value as ConstructionZoneStatus)}
+                    >
+                      <option value="planned">Planned</option>
+                      <option value="active">Active</option>
+                      <option value="completed">Completed</option>
+                    </select>
+                    <label htmlFor="construction-zone-start-date">Start Date</label>
+                    <input
+                      id="construction-zone-start-date"
+                      type="date"
+                      value={zoneStartDate}
+                      onChange={(event) => setZoneStartDate(event.target.value)}
+                    />
+                    <label htmlFor="construction-zone-end-date">End Date</label>
+                    <input
+                      id="construction-zone-end-date"
+                      type="date"
+                      value={zoneEndDate}
+                      onChange={(event) => setZoneEndDate(event.target.value)}
+                    />
+                    {selectedZoneId && (
+                      <button
+                        type="button"
+                        className="facility-secondary-button"
+                        onClick={() => setConstructionTool(constructionTool === "edit" ? "none" : "edit")}
+                        disabled={zoneBusy}
+                      >
+                        {constructionTool === "edit" ? "Stop Editing Polygon" : "Edit Polygon on Map"}
+                      </button>
+                    )}
+                    <div className="facility-form-actions">
+                      <button type="submit" className="facility-primary-button" disabled={zoneBusy}>
+                        {zoneBusy ? "Saving..." : selectedZoneId ? "Save Changes" : "Save Zone"}
+                      </button>
+                      <button type="button" className="facility-secondary-button" onClick={resetZoneForm} disabled={zoneBusy}>
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="facility-saved-pins facility-saved-zones">
+                  {zonesLoading && <p className="facilities-helper">Loading saved zones...</p>}
+                  {!zonesLoading && constructionZones.length === 0 && (
+                    <p className="facilities-helper">No construction zones have been saved.</p>
+                  )}
+                  {constructionZones.map((zone) => (
+                    <article
+                      className={`facility-saved-pin facility-saved-zone${selectedZoneId === zone.zone_id ? " is-selected" : ""}`}
+                      key={zone.zone_id}
+                    >
+                      <div className="facility-saved-pin-header">
+                        <span className="facility-zone-title">
+                          <span className="facility-zone-swatch" style={{ backgroundColor: CONSTRUCTION_ZONE_COLORS[zone.color] }} aria-hidden="true" />
+                          <strong>{zone.name}</strong>
+                        </span>
+                        <span className={`facility-zone-status status-${zone.status}`}>{zone.status}</span>
+                      </div>
+                      <p>{zone.description}</p>
+                      <div className="facility-zone-actions">
+                        <button type="button" onClick={() => selectZoneForEditing(zone)} disabled={zoneBusy}>
+                          Edit
+                        </button>
+                        <button type="button" onClick={() => void removeZone(zone)} disabled={zoneBusy}>
+                          Delete
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="facilities-helper">Construction-zone editing is limited to authorized Facilities Management users.</p>
+            )}
+          </section>
+
           <p className="facilities-storage-note">
             Pins are stored in this browser only, not sent to a shared database.
           </p>
@@ -254,6 +531,16 @@ function FacilitiesDashboard() {
           <ArcGISMap
             selectedLayers={selectedLayers}
             pins={pins}
+            constructionZones={constructionZones}
+            constructionTool={constructionTool}
+            constructionZoneColor={zoneColor}
+            selectedConstructionZoneId={selectedZoneId}
+            canManageConstructionZones={isFacilitiesManager}
+            onConstructionGeometryComplete={(geometry) => {
+              setZoneGeometry(geometry);
+              setConstructionTool("none");
+            }}
+            onConstructionError={setZoneError}
             draftLocation={draftLocation}
             isPlacingPin={isPlacingPin}
             onPickLocation={(location) => {

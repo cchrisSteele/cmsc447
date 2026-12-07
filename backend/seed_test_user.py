@@ -1,7 +1,6 @@
 """Seed a disposable staff account in a development database only."""
 from auth import create_account, login_account
-from database.database import execute_query
-from database.tables import ADMIN_SCHEMA
+from database.tables import create_tables
 
 USERNAME = 'test_staff'
 EMAIL = 'test_staff@example.com'
@@ -9,7 +8,7 @@ PASSWORD = 'TestStaff123!'
 
 
 def main():
-    execute_query(ADMIN_SCHEMA)
+    create_tables()
     result = create_account(USERNAME, EMAIL, PASSWORD)
     if not result['success']:
         if not login_account(USERNAME, PASSWORD)['success']:

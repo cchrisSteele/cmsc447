@@ -12,7 +12,8 @@ AUTH_TOKEN = os.getenv("DB_TOKEN")
 # Map each table to its primary key column
 TABLE_ID_COLUMNS = {
     "admins": "admin_id",
-    "locations": "location_id"
+    "locations": "location_id",
+    "construction_zones": "zone_id",
 }
 
 def get_database_url():
@@ -80,7 +81,8 @@ def execute_query(query: str, values: tuple = ()):
 
 def get_db_value(table, column, filter_column, value):
     allowed = {"admins": {"admin_id", "username", "email", "password_hash"},
-               "locations": {"location_id", "name", "description", "latitude", "longitude", "location_type", "admin_id"}}
+               "locations": {"location_id", "name", "description", "latitude", "longitude", "location_type", "admin_id"},
+               "construction_zones": {"zone_id", "name", "description", "geometry_json", "status", "start_date", "end_date", "created_by", "created_at", "updated_at"}}
     if column not in allowed.get(table, set()) or filter_column not in allowed.get(table, set()):
         raise ValueError("Invalid table or column")
     rows = execute_query(f"SELECT {column} FROM {table} WHERE {filter_column} = ? LIMIT 1", (value,))

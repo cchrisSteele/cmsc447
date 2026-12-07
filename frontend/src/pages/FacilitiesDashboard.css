@@ -219,6 +219,94 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.facility-zone-form {
+  margin-top: 16px;
+}
+.facility-zone-color-control {
+  display: flex;
+  align-items: center;
+  margin: 8px 0 12px;
+}
+.facility-zone-color-control select {
+  width: 100%;
+}
+.facility-zone-error,
+.facility-zone-message {
+  padding: 9px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.facility-zone-error {
+  background: #fdecea;
+  color: #8a1c1c;
+}
+.facility-zone-message {
+  background: #edf7ed;
+  color: #245c2a;
+}
+.facility-saved-zones {
+  margin-top: 18px;
+}
+.facility-saved-zone.is-selected {
+  border-color: #e2ab00;
+  background: #fff9e8;
+}
+.facility-zone-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.facility-zone-swatch {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 3px;
+}
+.facility-zone-status {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border-radius: 10px;
+  background: #eeeeee;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+.facility-zone-status.status-active {
+  background: #ffead8;
+  color: #8a3c00;
+}
+.facility-zone-status.status-planned {
+  background: #fff5c2;
+  color: #735400;
+}
+.facility-zone-status.status-completed {
+  background: #e8e8e8;
+  color: #555555;
+}
+.facility-zone-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+.facility-zone-actions button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #735400;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.facility-zone-actions button:last-child {
+  color: #a6342a;
+}
+.facility-zone-actions button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
 
 /* Map */
 .facilities-map-container {

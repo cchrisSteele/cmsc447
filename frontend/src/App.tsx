@@ -9,8 +9,9 @@ import ExploreMap from "./pages/ExploreMap";
 import "./App.css";
 
 function ProtectedDashboard() {
-  const [authorized, setAuthorized] = useState(false);
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
+  const [facilitiesManager, setFacilitiesManager] = useState(false);
   useEffect(() => {
     let active = true;
     authRequest("auth_status").then(async (response) => {
@@ -20,14 +21,17 @@ function ProtectedDashboard() {
         return;
       }
       const data = await response.json();
-      if (active && response.ok && data.success === true) setAuthorized(true);
+      if (active && response.ok && data.success === true) {
+        setFacilitiesManager(data.facilities_manager === true);
+        setAuthorized(true);
+      }
       else if (active) setError(true);
     }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
   }, []);
   if (error) return <p role="alert">Unable to verify your session. <a href="/facilities/login">Return to login</a></p>;
   if (!authorized) return <p role="status">Verifying session...</p>;
-  return <FacilitiesDashboard />;
+  return <FacilitiesDashboard isFacilitiesManager={facilitiesManager} />;
 }
 
 function App() {

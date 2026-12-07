@@ -102,7 +102,9 @@ function ExploreMap() {
 
   // Map click handler reads the latest pick mode through a ref.
   const pickModeRef = useRef<PickMode>("none");
-  pickModeRef.current = pickMode;
+  useEffect(() => {
+    pickModeRef.current = pickMode;
+  }, [pickMode]);
 
   // ---- Load the campus path network once ----
   useEffect(() => {
@@ -404,14 +406,19 @@ function ExploreMap() {
                 <input type="checkbox" checked={options.avoidSteep} onChange={() => toggleOption("avoidSteep")} />
                 Avoid steep slopes (over 5%)
               </label>
-              <p className="directions-note">Closed paths and construction are always avoided.</p>
+              <p className="directions-note">Closed paths are avoided. Construction and parking zones do not affect route selection.</p>
               <p className="directions-note">
                 Routes follow UMBC&apos;s 2025 Accessible Routes Map. Positions are approximate.
               </p>
             </fieldset>
 
             <div className="directions-actions">
-              <button type="button" className="primary" onClick={getDirections} disabled={!graph}>
+              <button
+                type="button"
+                className="primary"
+                onClick={getDirections}
+                disabled={!graph}
+              >
                 {graph ? "Get directions" : loadError ? "Directions unavailable" : "Loading paths…"}
               </button>
               <button type="button" onClick={clearAll}>

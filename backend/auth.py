@@ -81,7 +81,7 @@ def login_account(username: str, password: str):
     username = username.strip()
 
     query = """
-        SELECT admin_id, username, email, password_hash
+        SELECT admin_id, username, email, password_hash, role
         FROM admins
         WHERE username = ? OR email = ?
         LIMIT 1
@@ -108,5 +108,15 @@ def login_account(username: str, password: str):
         "message": "Login successful",
         "admin_id": admin["admin_id"],
         "username": admin["username"],
-        "email": admin["email"]
+        "email": admin["email"],
+        "role": admin["role"]
     }
+
+
+def get_admin_role(admin_id: str):
+    """Return the account's current role, rather than trusting session data."""
+    rows = execute_query(
+        "SELECT role FROM admins WHERE admin_id = ? LIMIT 1",
+        (admin_id,)
+    )
+    return rows[0]["role"] if rows else None
